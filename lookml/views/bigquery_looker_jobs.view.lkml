@@ -229,16 +229,7 @@ view: bigquery_looker_jobs {
 
           -- Comprehensive Base Query Source Detection
           CASE
-            -- 1. Conversational Analytics / Gemini in Looker / Explore Assistant
-            WHEN JSON_VALUE(r.looker_json_context, '$.source') IN ('conversational_analytics', 'conversational', 'explore_assistant', 'gemini', 'duet_ai', 'nl_query')
-              OR EXISTS (SELECT 1 FROM UNNEST(r.labels) l WHERE l.key = 'looker-context-source' AND l.value IN ('conversational_analytics', 'conversational', 'explore_assistant', 'gemini', 'duet_ai', 'nl_query'))
-              OR EXISTS (SELECT 1 FROM UNNEST(r.labels) l WHERE l.key LIKE 'looker-context-conversational%')
-              OR r.looker_legacy_context LIKE '%conversational%'
-              OR r.query LIKE '%Conversational Analytics%'
-              OR r.query LIKE '%explore_assistant%'
-              THEN 'conversational_analytics'
-
-            -- 2. True Looker PDT Build Indicators
+            -- 1. True Looker PDT Build Indicators (evaluated first so PDT SQL referencing CA strings isn't misclassified)
             WHEN JSON_VALUE(r.looker_json_context, '$.source') IN ('pdt', 'pdt_regenerator', 'pdt_build')
               OR JSON_VALUE(r.looker_json_context, '$.pdt') = 'true'
               OR JSON_VALUE(r.looker_json_context, '$.pdt_name') IS NOT NULL
@@ -252,6 +243,15 @@ view: bigquery_looker_jobs {
               OR r.dest_table_id LIKE 'LD_%' OR r.dest_table_id LIKE 'LD$%'
               OR (r.dest_dataset_id LIKE '%scratch%' AND r.query NOT LIKE '%connection_reg_r3%' AND r.query NOT LIKE '%INFORMATION_SCHEMA.PROPERTY_GRAPHS%')
               THEN 'pdt_build'
+
+            -- 2. Conversational Analytics / Gemini in Looker / Explore Assistant
+            WHEN JSON_VALUE(r.looker_json_context, '$.source') IN ('conversational_analytics', 'conversational', 'explore_assistant', 'gemini', 'duet_ai', 'nl_query')
+              OR EXISTS (SELECT 1 FROM UNNEST(r.labels) l WHERE l.key = 'looker-context-source' AND l.value IN ('conversational_analytics', 'conversational', 'explore_assistant', 'gemini', 'duet_ai', 'nl_query'))
+              OR EXISTS (SELECT 1 FROM UNNEST(r.labels) l WHERE l.key LIKE 'looker-context-conversational%')
+              OR r.looker_legacy_context LIKE '%conversational%'
+              OR r.query LIKE '%Conversational Analytics%'
+              OR r.query LIKE '%explore_assistant%'
+              THEN 'conversational_analytics'
 
             -- 3. Dashboards
             WHEN JSON_VALUE(r.looker_json_context, '$.dashboard_id') IS NOT NULL
