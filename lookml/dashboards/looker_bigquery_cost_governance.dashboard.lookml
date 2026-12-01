@@ -2,7 +2,7 @@
   title: "Looker & BigQuery Cost Governance"
   layout: newspaper
   preferred_viewer: dashboards-next
-  description: "Comprehensive BigQuery scan cost attribution, user showback, group/role chargeback, content optimization, and PDT governance"
+  description: "Comprehensive BigQuery scan cost attribution, user showback, group/role chargeback, content optimization, and PDT governance. Reflects a rolling 90-day lookback window from BigQuery INFORMATION_SCHEMA (refreshed daily at 6:00 AM ET)."
 
   tabs:
     - name: executive_overview

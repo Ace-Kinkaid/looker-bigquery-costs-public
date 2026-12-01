@@ -71,7 +71,7 @@ flowchart TD
             T_Hist["history (Partitioned & Clustered)"]
         end
         
-        PDT["Persistent Derived Table (PDT)<br/>bigquery_looker_jobs<br/>(180-Day Partitioned, Daily 6 AM Refresh)"]
+        PDT["Persistent Derived Table (PDT)<br/>bigquery_looker_jobs<br/>(90-Day Partitioned, Daily 6 AM Refresh)"]
     end
 
     Sched -->|Deliver CSVs| GCS
@@ -228,6 +228,16 @@ Looker System Activity exports are scheduled to deliver CSVs to GCS at **5:30 AM
        sql: ...
    ```
    * If you rename the datagroup in the model file, update `datagroup_trigger:` here to match the new name.
+
+### Data Retention & Lookback Window (90 Days)
+By default, the `bigquery_looker_jobs` PDT materializes a **rolling 90-day lookback window** from `INFORMATION_SCHEMA.JOBS_BY_PROJECT`. Because BigQuery bills on-demand bytes scanned on `INFORMATION_SCHEMA.JOBS_BY_PROJECT` during each PDT rebuild, capping the window at 90 days keeps daily rebuild costs low while still providing a full quarter of historical cost attribution.
+* **Dashboard Scope**: Users can filter and query up to **90 days** of historical job data in the dashboard and Explore.
+* **To Change the Lookback Window**: Update `INTERVAL 90 DAY` (up to BigQuery's maximum 180-day `INFORMATION_SCHEMA` retention limit) in the `raw_jobs` CTE inside `lookml/views/bigquery_looker_jobs.view.lkml`:
+  ```sql
+  WHERE
+    job_type = 'QUERY'
+    AND creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 90 DAY)
+  ```
 
 ---
 
